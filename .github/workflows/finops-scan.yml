@@ -1,0 +1,74 @@
+name: AWS FinOps Read-Only Scan
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "30 3 * * 1"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  finops-scan:
+    name: Run Cloud Custodian FinOps Scan
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ap-south-1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Cloud Custodian
+        run: |
+          python -m pip install --upgrade pip
+          pip install c7n==0.9.53
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Validate Cloud Custodian policies
+        run: |
+          custodian validate policies/unused-ebs-volumes.yml
+          custodian validate policies/old-ebs-snapshots.yml
+          custodian validate policies/idle-ec2-instances.yml
+
+      - name: Run read-only dry-run scans
+        run: |
+          mkdir -p reports/ebs-dryrun
+          mkdir -p reports/ebs-snapshots-dryrun
+          mkdir -p reports/idle-ec2-dryrun
+
+          custodian run --dryrun \
+            -s reports/ebs-dryrun \
+            policies/unused-ebs-volumes.yml
+
+          custodian run --dryrun \
+            -s reports/ebs-snapshots-dryrun \
+            policies/old-ebs-snapshots.yml
+
+          custodian run --dryrun \
+            -s reports/idle-ec2-dryrun \
+            policies/idle-ec2-instances.yml
+
+      - name: Generate FinOps summary report
+        run: python scripts/generate-report.py
+
+      - name: Upload FinOps report
+        uses: actions/upload-artifact@v4
+        with:
+          name: aws-finops-summary
+          path: reports/finops-summary.json
+          if-no-files-found: error
+          retention-days: 14
