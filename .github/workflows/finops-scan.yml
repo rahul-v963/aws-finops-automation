@@ -20,67 +20,65 @@ jobs:
       AWS_REGION: ap-south-1
 
     steps:
+      # Step 1: Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Step 2: Configure Python
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
+      # Step 3: Install Cloud Custodian
       - name: Install Cloud Custodian
         run: |
           python -m pip install --upgrade pip
           pip install c7n==0.9.53
 
-      # TEMPORARY DIAGNOSTIC STEP
-      - name: Inspect OIDC token claims
-        shell: bash
-        run: |
-          set +x
+      # Step 4: Diagnose GitHub OIDC claims
+      - name: Diagnose GitHub OIDC claims
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
 
-          TOKEN=$(curl -sS \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
-            | jq -r '.value')
+            const payload = JSON.parse(
+              Buffer.from(
+                token.split('.')[1],
+                'base64url'
+              ).toString('utf8')
+            );
 
-          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
-            echo "Failed to retrieve GitHub OIDC token"
-            exit 1
-          fi
+            core.info('----- GitHub OIDC Diagnostics -----');
+            core.info(`Issuer: ${payload.iss}`);
+            core.info(`Audience: ${JSON.stringify(payload.aud)}`);
+            core.info(`Subject: ${payload.sub}`);
+            core.info(`Repository: ${payload.repository}`);
+            core.info(`Branch: ${payload.ref}`);
+            core.info(`Event: ${payload.event_name}`);
+            core.info('-----------------------------------');
 
-          OIDC_TOKEN="$TOKEN" python - <<'PY'
-          import os
-          import json
-          import base64
-
-          token = os.environ["OIDC_TOKEN"]
-          payload = token.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-
-          claims = json.loads(
-              base64.urlsafe_b64decode(payload)
-          )
-
-          for key in ("iss", "aud", "sub"):
-              print(f"{key}: {claims.get(key)}")
-          PY
-
+      # Step 5: Authenticate to AWS using OIDC
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # Step 6: Verify AWS identity
       - name: Verify AWS identity
-        run: aws sts get-caller-identity
+        run: |
+          aws sts get-caller-identity
 
+      # Step 7: Validate Cloud Custodian policies
       - name: Validate Cloud Custodian policies
         run: |
           custodian validate policies/unused-ebs-volumes.yml
           custodian validate policies/old-ebs-snapshots.yml
           custodian validate policies/idle-ec2-instances.yml
 
+      # Step 8: Run read-only dry-run scans
       - name: Run read-only dry-run scans
         run: |
           mkdir -p reports/ebs-dryrun
@@ -99,9 +97,12 @@ jobs:
             -s reports/idle-ec2-dryrun \
             policies/idle-ec2-instances.yml
 
+      # Step 9: Generate consolidated FinOps report
       - name: Generate FinOps summary report
-        run: python scripts/generate-report.py
+        run: |
+          python scripts/generate-report.py
 
+      # Step 10: Upload report as GitHub Actions artifact
       - name: Upload FinOps report
         uses: actions/upload-artifact@v4
         with:
