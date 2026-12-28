@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.aws/
+output/
+*.log
+.DS_Store
+
+# Raw Cloud Custodian execution artifacts
+reports/ebs-dryrun/
+reports/ebs-snapshots-dryrun/
+reports/idle-ec2-dryrun/

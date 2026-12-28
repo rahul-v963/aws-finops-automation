@@ -1,0 +1,67 @@
+{
+  "report_name": "AWS FinOps Automation Summary",
+  "generated_at_utc": "2026-12-28T06:57:38.907430+00:00",
+  "region": "ap-south-1",
+  "execution_mode": "dry-run",
+  "policy_count": 3,
+  "total_matching_resources": 0,
+  "policies": [
+    {
+      "policy_name": "unused-ebs-volumes",
+      "description": "Identify unattached EBS volumes for FinOps review",
+      "resource_type": "aws.ebs",
+      "region": "ap-south-1",
+      "cloud_custodian_version": "0.9.53",
+      "execution_timestamp_utc": "2026-12-28T05:44:44.665827+00:00",
+      "execution_duration_seconds": 0.2610907554626465,
+      "matched_resource_count": 0,
+      "dry_run": true,
+      "recommendation": "Review unattached EBS volumes. Verify ownership and backup requirements before considering deletion.",
+      "estimated_savings": {
+        "amount": null,
+        "currency": "USD",
+        "status": "Not calculated"
+      }
+    },
+    {
+      "policy_name": "old-ebs-snapshots",
+      "description": "Identify EBS snapshots older than 90 days for FinOps review",
+      "resource_type": "aws.ebs-snapshot",
+      "region": "ap-south-1",
+      "cloud_custodian_version": "0.9.53",
+      "execution_timestamp_utc": "2026-12-28T06:00:33.355017+00:00",
+      "execution_duration_seconds": 0.22177720069885254,
+      "matched_resource_count": 0,
+      "dry_run": true,
+      "recommendation": "Review snapshots older than 90 days. Check retention, recovery and compliance requirements before deletion.",
+      "estimated_savings": {
+        "amount": null,
+        "currency": "USD",
+        "status": "Not calculated"
+      }
+    },
+    {
+      "policy_name": "low-cpu-ec2-instances",
+      "description": "Identify running EC2 instances with low average CPU for FinOps review",
+      "resource_type": "aws.ec2",
+      "region": "ap-south-1",
+      "cloud_custodian_version": "0.9.53",
+      "execution_timestamp_utc": "2026-12-28T06:40:14.110984+00:00",
+      "execution_duration_seconds": 0.26839518547058105,
+      "matched_resource_count": 0,
+      "dry_run": true,
+      "recommendation": "Review low-CPU EC2 instances. Assess memory, network, disk I/O and workload requirements before rightsizing.",
+      "estimated_savings": {
+        "amount": null,
+        "currency": "USD",
+        "status": "Not calculated"
+      }
+    }
+  ],
+  "notes": [
+    "This report contains read-only Cloud Custodian dry-run results.",
+    "Zero matches do not establish that the account has no AWS costs.",
+    "Potential savings have not been calculated.",
+    "Review resources and business requirements before remediation."
+  ]
+}

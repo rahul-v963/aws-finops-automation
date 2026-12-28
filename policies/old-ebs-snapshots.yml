@@ -1,0 +1,9 @@
+policies:
+  - name: old-ebs-snapshots
+    resource: aws.ebs-snapshot
+    description: Identify EBS snapshots older than 90 days for FinOps review
+    filters:
+      - type: age
+        days: 90
+        op: ge
+      - type: skip-ami-snapshots

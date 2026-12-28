@@ -1,0 +1,13 @@
+policies:
+  - name: low-cpu-ec2-instances
+    resource: aws.ec2
+    description: Identify running EC2 instances with low average CPU for FinOps review
+    filters:
+      - State.Name: running
+      - type: metrics
+        name: CPUUtilization
+        days: 14
+        period: 86400
+        statistics: Average
+        op: less-than
+        value: 5

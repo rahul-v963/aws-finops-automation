@@ -1,0 +1,6 @@
+policies:
+  - name: unused-ebs-volumes
+    resource: aws.ebs
+    description: Identify unattached EBS volumes for FinOps review
+    filters:
+      - Attachments: []
